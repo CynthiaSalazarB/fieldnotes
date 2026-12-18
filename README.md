@@ -16,6 +16,7 @@ your photos and notes, then asks three questions before it writes anything:
   the post sounds like you.
 - You get three drafts, each a different angle on the same true story. You can edit, shorten, make one more
   personal or try another opening.
+- Each draft flags phrases that are not in your material, so you confirm them or cut them.
 - It suggests a photo order and says why. Drag to change it.
 - The feed preview shows desktop and mobile, with the "see more" cut.
 - It searches the web for similar public posts and links to them.

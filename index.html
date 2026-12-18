@@ -21,6 +21,7 @@ header b{font-size:22px;letter-spacing:-.03em}
 main{display:grid;grid-template-columns:250px minmax(0,1fr) 380px;min-height:calc(100vh - 66px)}
 main>section{padding:26px}
 main>section+section{border-left:1px solid var(--line)}
+@media(min-width:1051px){main>section:last-child{position:sticky;top:66px;height:calc(100vh - 66px);overflow:auto}}
 h1{font-size:30px;line-height:1.15;letter-spacing:-.03em;margin:0 0 4px;text-wrap:balance}
 h2{font-size:19px;letter-spacing:-.02em;margin:0 0 12px}
 .hint{color:var(--mute);font-size:14px;margin:0 0 14px}
@@ -36,11 +37,13 @@ input[type=text],textarea{width:100%;border:1px solid #c9ced6;border-radius:8px;
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .chip{border:1px solid #c9ced6;border-radius:8px;padding:6px 12px;font-size:14px}
 .chip[aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue);font-weight:600}
-#status{min-height:24px;margin:12px 0;color:var(--mute)}
+#status{position:sticky;top:66px;z-index:1;background:#fff;padding:8px 0;margin:4px 0;color:var(--blue);font-weight:600}
+#status:empty{padding:0}
 #status.err{color:#b3261e}
 .q{border-top:1px solid var(--line);padding:14px 0}
 .q label{margin:0 0 2px;font-size:16px}
 .q p{margin:0 0 8px;color:var(--mute);font-size:13px}
+#check{background:#fff4d6;color:#5c4300;border-radius:8px;padding:9px 12px}
 #tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:12px}
 #tabs button{padding:8px 0;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
 #tabs button[aria-selected=true]{color:var(--blue);font-weight:600;border-color:var(--blue)}
@@ -109,6 +112,7 @@ input[type=text],textarea{width:100%;border:1px solid #c9ced6;border-radius:8px;
     <h2>Your post</h2>
     <div id="tabs" role="tablist"></div>
     <textarea id="text" aria-label="Post text"></textarea>
+    <p class="hint" id="check"></p>
     <div class="row tools">
       <button class="link" data-do="Shorten it by about a third">Shorten</button>
       <button class="link" data-do="Make it more personal, using only facts already given">More personal</button>
@@ -144,7 +148,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));$('saved').textC
 function say(m,err){$('status').textContent=m;$('status').classList.toggle('err',!!err)}
 
 function chips(id,opts){$(id).replaceChildren(...opts.map(o=>{const b=el('button',{className:'chip',textContent:o,onclick(){S[id]=o;render()}});b.setAttribute('aria-pressed',S[id]===o);return b}))}
-function move(from,to){if(to<0||to>=S.photos.length)return;S.photos.splice(to,0,...S.photos.splice(from,1));render()}
+function move(from,to){if(to<0||to>=S.photos.length)return;S.photos.splice(to,0,...S.photos.splice(from,1));S.reason='';render()}
 
 function preview(){
   const t=S.drafts[S.tab]?.text||S.notes||'Your post shows up here.';
@@ -161,6 +165,7 @@ function render(){
   $('post').hidden=!S.drafts.length;$('export').disabled=!S.drafts.length;
   $('tabs').replaceChildren(...S.drafts.map((d,i)=>{const b=el('button',{textContent:d.angle,onclick(){S.tab=i;render()}});b.setAttribute('role','tab');b.setAttribute('aria-selected',i===S.tab);return b}));
   $('text').value=S.drafts[S.tab]?.text||'';
+  const c=(S.drafts[S.tab]?.check||[]).filter(x=>S.drafts[S.tab].text.includes(x));$('check').hidden=!c.length;$('check').textContent='Not in your material, confirm or cut: '+c.map(x=>`"${x}"`).join(', ');
   $('photos').hidden=!S.photos.length;$('reason').textContent=S.reason;
   $('order').replaceChildren(...S.photos.map((p,i)=>{
     const l=el('button',{textContent:'‹',disabled:!i,onclick:()=>move(i,i-1)}),r=el('button',{textContent:'›',disabled:i===S.photos.length-1,onclick:()=>move(i,i+1)});
@@ -197,8 +202,8 @@ $('ask').onclick=async()=>{
 $('write').onclick=async()=>{
   const d=await call('drafts',{...material(),answers:S.questions.map(({q,a})=>({q,a:a||''}))},'Writing three versions...');if(!d)return;
   S.drafts=d.drafts;S.tab=0;S.reason=d.reason;S.similar=[];
-  S.photos.forEach((p,i)=>p.label=d.labels[i]||'');
-  const o=[...new Set(d.order)].filter(i=>S.photos[i]);S.photos=[...o,...S.photos.keys()].filter((v,i,a)=>a.indexOf(v)===i).map(i=>S.photos[i]);
+  for(const x of d.photos)if(S.photos[x.photo])S.photos[x.photo].label=x.label;
+  const o=[...new Set(d.photos.map(x=>x.photo))].filter(i=>S.photos[i]);S.photos=[...o,...S.photos.keys()].filter((v,i,a)=>a.indexOf(v)===i).map(i=>S.photos[i]);
   render();$('post').scrollIntoView({behavior:'smooth'})};
 document.querySelectorAll('[data-do]').forEach(b=>b.onclick=async()=>{const draft=S.drafts[S.tab];
   const d=await call('refine',{text:draft.text,action:b.dataset.do,about:S.about,notes:S.notes,answers:S.questions.map(({q,a})=>({q,a:a||''}))},'Rewriting...');if(d){draft.text=d.text;render()}});

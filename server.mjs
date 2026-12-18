@@ -33,7 +33,7 @@ const material = b => `SHAPE: ${b.tone}
 PROFILE: ${b.about || 'none given'}
 NOTES: ${b.notes || 'none given'}
 EVENT LINK (text only, not opened): ${b.link || 'none'}
-PHOTOS: ${b.photos?.length || 0}, numbered from 0 in the order attached.`
+PHOTOS: ${b.photos?.length || 0}, each one attached after its number.`
 const qa = b => (b.answers || []).map(x => `Q: ${x.q}\nA: ${x.a || '(skipped)'}`).join('\n')
 
 const steps = {
@@ -45,10 +45,10 @@ Ask exactly three questions, in this order, each under 20 words, answerable in o
 1. The moment: one specific second, pointing at something visible in a photo or said in the notes.
 2. The turn: what changed, surprised them or went differently than expected.
 3. The meaning: what that moment was really about for them.
-Do not ask what the material already answers. "why" is under 12 words and says what the answer gives the post.`
+Do not ask what the material already answers. Describe a photo by what it shows, never by number, and do not assume which person in it is the user. "why" is under 12 words and says what the answer gives the post.`
   },
   drafts: {
-    schema: obj({ drafts: list(obj({ angle: str, text: str }), 3), labels: list(str), order: list({ type: 'integer' }), reason: str }),
+    schema: obj({ drafts: list(obj({ angle: str, text: str, check: list(str) }), 3), photos: list(obj({ photo: { type: 'integer' }, label: str })), reason: str }),
     prompt: b => `${material(b)}
 
 ANSWERS:
@@ -56,7 +56,8 @@ ${qa(b)}
 
 Write three posts of ${WORDS[b.length] || WORDS.Medium} words, each a different angle on the same true story. If the facts cannot fill that length, write shorter.
 Each one goes: the moment, the turn, what it meant, then an open end: a question for the reader, or something they said is unresolved. The first two lines must make sense alone, because the feed cuts there.
-"angle" is a 2 to 4 word tab name. "labels" has one 1 to 3 word label per photo, in the attached order. "order" lists photo numbers from 0 in the best order for the story. "reason" is one short sentence on why that photo goes first. With no photos, return empty arrays and an empty reason.`
+Before you write a sentence, find the line in the material that supports it. If there is none, leave the sentence out. Do not add how something works, how the person felt, or what state the project is in now, unless they said it.
+"angle" is a 2 to 4 word tab name. "check" quotes every short phrase in that post that the material does not directly state, including feelings, explanations and current state. It is empty only when every phrase is supported. "photos" lists every photo once, in the best order for the story, with its number and a 1 to 3 word label of what that photo shows. "reason" is one short sentence on why the first one goes first, naming what it shows and not its number. With no photos, return an empty list and an empty reason.`
   },
   refine: {
     schema: obj({ text: str }),
@@ -74,10 +75,10 @@ ${b.text}`
 }
 
 function askClaude({ schema, prompt, tools = '' }, body) {
-  const content = (body.photos || []).slice(0, 6).map(src => {
+  const content = (body.photos || []).slice(0, 6).flatMap((src, i) => {
     const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(src)
     if (!m) throw Error('One photo is not a valid image.')
-    return { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }
+    return [{ type: 'text', text: `Photo ${i}:` }, { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }]
   })
   content.push({ type: 'text', text: prompt(body) })
   const args = ['-p', '--model', 'sonnet', '--effort', 'low', '--tools', tools, ...(tools ? ['--allowedTools', tools] : []),
