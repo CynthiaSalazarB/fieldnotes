@@ -43,6 +43,7 @@ input[type=text],textarea{width:100%;border:1px solid #c9ced6;border-radius:8px;
 .q{border-top:1px solid var(--line);padding:14px 0}
 .q label{margin:0 0 2px;font-size:16px}
 .q p{margin:0 0 8px;color:var(--mute);font-size:13px}
+#idea{margin:0 0 10px;font-weight:600;max-width:62ch}
 #check{background:#fff4d6;color:#5c4300;border-radius:8px;padding:9px 12px}
 #tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:12px}
 #tabs button{padding:8px 0;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -98,10 +99,10 @@ input[type=text],textarea{width:100%;border:1px solid #c9ced6;border-radius:8px;
 
 <section aria-label="Your post">
   <h1>Find the story in what happened.</h1>
-  <p class="hint">Pick a shape, answer three questions about your moment, get a post that sounds like you.</p>
+  <p class="hint">Pick a shape, drop in your notes and photos, and get a post ready to publish. Answer three questions to make it more yours.</p>
   <div class="lab">Shape</div><div class="row" id="tone"></div>
   <div class="lab">Length</div><div class="row" id="length"></div>
-  <p><button class="primary" id="ask">Ask me about it</button></p>
+  <p><button class="primary" id="direct">Write it from my notes</button> <button class="soft" id="ask">Ask me questions first</button></p>
   <div id="status" role="status" aria-live="polite"></div>
 
   <div id="qs" hidden><h2>Three questions</h2><div id="qlist"></div>
@@ -111,9 +112,11 @@ input[type=text],textarea{width:100%;border:1px solid #c9ced6;border-radius:8px;
   <div id="post" hidden style="margin-top:34px">
     <h2>Your post</h2>
     <div id="tabs" role="tablist"></div>
+    <p id="idea"></p>
     <textarea id="text" aria-label="Post text"></textarea>
     <p class="hint" id="check"></p>
     <div class="row tools">
+      <button class="link" data-do="Make it stronger: sharpen the idea, write a better hook, cut anything generic and give it an ending worth remembering. Change as much as you need">Make it stronger</button>
       <button class="link" data-do="Shorten it by about a third">Shorten</button>
       <button class="link" data-do="Make it more personal, using only facts already given">More personal</button>
       <button class="link" data-do="Rewrite only the opening lines with a different real moment or detail. Keep the rest">Try another opening</button>
@@ -165,7 +168,8 @@ function render(){
   $('post').hidden=!S.drafts.length;$('export').disabled=!S.drafts.length;
   $('tabs').replaceChildren(...S.drafts.map((d,i)=>{const b=el('button',{textContent:d.angle,onclick(){S.tab=i;render()}});b.setAttribute('role','tab');b.setAttribute('aria-selected',i===S.tab);return b}));
   $('text').value=S.drafts[S.tab]?.text||'';
-  const c=(S.drafts[S.tab]?.check||[]).filter(x=>S.drafts[S.tab].text.includes(x));$('check').hidden=!c.length;$('check').textContent='Not in your material, confirm or cut: '+c.map(x=>`"${x}"`).join(', ');
+  const idea=S.drafts[S.tab]?.idea;$('idea').hidden=!idea;$('idea').textContent='The idea: '+idea;
+  const c=(S.drafts[S.tab]?.check||[]).filter(x=>S.drafts[S.tab].text.includes(x));$('check').hidden=!c.length;$('check').textContent='You didn\'t tell me this, confirm or cut: '+c.map(x=>`"${x}"`).join(', ');
   $('photos').hidden=!S.photos.length;$('reason').textContent=S.reason;
   $('order').replaceChildren(...S.photos.map((p,i)=>{
     const l=el('button',{textContent:'‹',disabled:!i,onclick:()=>move(i,i-1)}),r=el('button',{textContent:'›',disabled:i===S.photos.length-1,onclick:()=>move(i,i+1)});
@@ -178,7 +182,7 @@ function render(){
 }
 async function call(step,body,msg){
   if(busy)return; busy=true;
-  const btns=document.querySelectorAll('#ask,#write,#find,[data-do],#reset,#files,.thumb button,.ph button');btns.forEach(b=>b.disabled=true);
+  const btns=document.querySelectorAll('#ask,#direct,#write,#find,[data-do],#reset,#files,.thumb button,.ph button');btns.forEach(b=>b.disabled=true);
   const t0=Date.now(),tick=()=>say(`${msg} ${Math.round((Date.now()-t0)/1000)}s`);tick();const iv=setInterval(tick,1000);
   try{
     const r=await fetch('/api/'+step,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
@@ -199,14 +203,15 @@ $('files').onchange=async e=>{
 $('ask').onclick=async()=>{
   if(!S.photos.length&&!S.notes.trim())return say('Add a photo or a note first.',true);
   const d=await call('questions',material(),'Looking at your material...');if(d){S.questions=d.questions;render();$('a0')?.focus()}};
-$('write').onclick=async()=>{
+$('write').onclick=$('direct').onclick=async()=>{
+  if(!S.photos.length&&!S.notes.trim())return say('Add a photo or a note first.',true);
   const d=await call('drafts',{...material(),answers:S.questions.map(({q,a})=>({q,a:a||''}))},'Writing three versions...');if(!d)return;
-  S.drafts=d.drafts;S.tab=0;S.reason=d.reason;S.similar=[];
+  S.drafts=d.drafts.map(({headline,body,hashtags,...x})=>({...x,text:[headline,body,hashtags.map(h=>'#'+h.replace(/[^\p{L}\p{N}_]/gu,'')).join(' ')].join('\n\n')}));S.tab=0;S.reason=d.reason;S.similar=[];
   for(const x of d.photos)if(S.photos[x.photo])S.photos[x.photo].label=x.label;
   const o=[...new Set(d.photos.map(x=>x.photo))].filter(i=>S.photos[i]);S.photos=[...o,...S.photos.keys()].filter((v,i,a)=>a.indexOf(v)===i).map(i=>S.photos[i]);
   render();$('post').scrollIntoView({behavior:'smooth'})};
 document.querySelectorAll('[data-do]').forEach(b=>b.onclick=async()=>{const draft=S.drafts[S.tab];
-  const d=await call('refine',{text:draft.text,action:b.dataset.do,about:S.about,notes:S.notes,answers:S.questions.map(({q,a})=>({q,a:a||''}))},'Rewriting...');if(d){draft.text=d.text;render()}});
+  const d=await call('refine',{text:draft.text,action:b.dataset.do,about:S.about,notes:S.notes,answers:S.questions.map(({q,a})=>({q,a:a||''}))},'Rewriting...');if(d){draft.text=d.text;draft.check=d.check;render()}});
 $('find').onclick=async()=>{const d=await call('similar',{text:S.drafts[S.tab].text},'Searching the web...');if(d){S.similar=d.posts;render();if(!d.posts.length)say('No close matches found.')}};
 $('more').onclick=()=>{const f=$('pv').classList.toggle('fold');$('more').textContent=f?'...see more':'see less';preview()};
 for(const [id,m] of [['desk',false],['mob',true]])$(id).onclick=()=>{$('card').classList.toggle('mobile',m);$('desk').setAttribute('aria-pressed',!m);$('mob').setAttribute('aria-pressed',m);preview()};

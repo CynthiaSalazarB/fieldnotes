@@ -3,7 +3,7 @@
 Turn photos and notes from something that happened into a LinkedIn post that sounds like you.
 
 Most post generators start from a topic and give you an essay. Fieldnotes starts from your moment. It looks at
-your photos and notes, then asks three questions before it writes anything:
+your photos and notes, then writes the post. To make it more yours, it can ask three questions first:
 
 1. **The moment:** one specific second, based on what is in your photos.
 2. **The turn:** what changed or surprised you.
@@ -14,8 +14,8 @@ your photos and notes, then asks three questions before it writes anything:
 - Photos, notes and an event link go in. You pick the shape and the length.
 - You copy a prompt into the AI you already use (Claude, Grok, any of them) and paste back a short profile, so
   the post sounds like you.
-- You get three drafts, each a different angle on the same true story. You can edit, shorten, make one more
-  personal or try another opening.
+- You get three suggested posts, each built on a different idea it found in your story, with that idea spelled
+  out. Each one is complete: headline, body, closing question and hashtags. You can edit, make one stronger, shorten it, make it more personal or try another opening.
 - Each draft flags phrases that are not in your material, so you confirm them or cut them.
 - It suggests a photo order and says why. Drag to change it.
 - The feed preview shows desktop and mobile, with the "see more" cut.
