@@ -1,0 +1,8 @@
+{
+  "name": "fieldnotes",
+  "version": "0.1.0",
+  "description": "Turn photos and notes from a real moment into a LinkedIn post that sounds like you",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.mjs" }
+}

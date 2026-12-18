@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fieldnotes</title>
+<style>
+:root{--blue:#0b4fd8;--tint:#e8effd;--ink:#14161a;--mute:#5a616c;--line:#e3e6eb;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+header{display:flex;align-items:center;gap:20px;padding:12px 28px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+header b{font-size:22px;letter-spacing:-.03em}
+#saved{margin-left:auto;color:var(--mute);font-size:14px}
+.primary{background:var(--blue);color:#fff;font-weight:600;border-radius:8px;padding:10px 18px}
+.soft{background:var(--tint);color:var(--blue);font-weight:600;border-radius:8px;padding:9px 14px}
+.link{color:var(--blue);font-weight:600;padding:4px 0}
+main{display:grid;grid-template-columns:250px minmax(0,1fr) 380px;min-height:calc(100vh - 66px)}
+main>section{padding:26px}
+main>section+section{border-left:1px solid var(--line)}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.03em;margin:0 0 4px;text-wrap:balance}
+h2{font-size:19px;letter-spacing:-.02em;margin:0 0 12px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 14px}
+label,.lab{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+input[type=text],textarea{width:100%;border:1px solid #c9ced6;border-radius:8px;padding:9px 11px;background:#fff;resize:vertical}
+#thumbs{display:grid;gap:8px;margin-bottom:10px}
+.thumb{position:relative}
+.thumb img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}
+.thumb button{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.65);color:#fff;border-radius:6px;width:28px;height:28px}
+.add{display:block;text-align:center;cursor:pointer;margin:0}
+.add:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.add input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid #c9ced6;border-radius:8px;padding:6px 12px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue);font-weight:600}
+#status{min-height:24px;margin:12px 0;color:var(--mute)}
+#status.err{color:#b3261e}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q label{margin:0 0 2px;font-size:16px}
+.q p{margin:0 0 8px;color:var(--mute);font-size:13px}
+#tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:12px}
+#tabs button{padding:8px 0;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px}
+#tabs button[aria-selected=true]{color:var(--blue);font-weight:600;border-color:var(--blue)}
+#text{border-color:transparent;padding:4px 0;min-height:300px;font-size:16px;line-height:1.55}
+#text:focus{outline:none;border-bottom-color:var(--blue)}
+.tools{gap:22px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:22px}
+#order{display:flex;gap:12px;flex-wrap:wrap}
+.ph{width:150px;cursor:grab}
+.ph img{width:100%;height:92px;object-fit:cover;border-radius:8px;display:block}
+.ph div{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.ph button{width:28px;height:28px;color:var(--blue)}
+#similar a{display:block;padding:12px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+#similar a strong{color:var(--blue)}
+#similar a span{display:block;color:var(--mute);font-size:14px}
+.card{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:12px auto 0}
+.card.mobile{max-width:290px}
+.who{display:flex;gap:10px;padding:14px 14px 8px;align-items:center}
+.av{width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600;flex:none}
+.who small{display:block;color:var(--mute)}
+#pv{padding:0 14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+#pv.fold{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#more{padding:2px 14px 10px;color:var(--mute)}
+#grid{display:grid;grid-template-columns:repeat(var(--n,1),1fr);gap:3px}
+#grid img{width:100%;height:120px;object-fit:cover;display:block}
+#grid img:first-child{grid-column:1/-1;height:210px}
+.acts{display:flex;justify-content:space-around;padding:10px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(max-width:1050px){main{grid-template-columns:230px 1fr}main>section:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:700px){main{grid-template-columns:1fr}main>section+section{border-left:0;border-top:1px solid var(--line)}header{padding:12px 16px}}
+</style>
+</head>
+<body>
+<header><b>Fieldnotes</b><span id="saved" role="status"></span><button class="link" id="reset">Start over</button><button class="primary" id="export" disabled>Copy draft</button></header>
+<main>
+<section aria-label="Your material">
+  <h2>Your material</h2>
+  <div id="thumbs"></div>
+  <label class="soft add">Add photos<input type="file" id="files" accept="image/*" multiple></label>
+  <label for="notes">Notes</label>
+  <textarea id="notes" rows="5" placeholder="What happened? What are you thinking? What should the post be like?"></textarea>
+  <label for="link">Event link</label>
+  <input type="text" id="link" placeholder="Optional">
+  <label for="about">About you</label>
+  <p class="hint">Your AI already knows you. Copy this prompt, ask Claude or Grok, and paste the answer here.</p>
+  <button class="link" id="ctx">Copy the prompt</button>
+  <textarea id="about" rows="4" placeholder="Who you are and how you write"></textarea>
+  <label for="name">Name on the post</label>
+  <input type="text" id="name">
+  <label for="headline">Headline</label>
+  <input type="text" id="headline">
+</section>
+
+<section aria-label="Your post">
+  <h1>Find the story in what happened.</h1>
+  <p class="hint">Pick a shape, answer three questions about your moment, get a post that sounds like you.</p>
+  <div class="lab">Shape</div><div class="row" id="tone"></div>
+  <div class="lab">Length</div><div class="row" id="length"></div>
+  <p><button class="primary" id="ask">Ask me about it</button></p>
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <div id="qs" hidden><h2>Three questions</h2><div id="qlist"></div>
+    <p class="hint">Answer the way you'd say it out loud. Skip any you want.</p>
+    <button class="primary" id="write">Write my post</button></div>
+
+  <div id="post" hidden style="margin-top:34px">
+    <h2>Your post</h2>
+    <div id="tabs" role="tablist"></div>
+    <textarea id="text" aria-label="Post text"></textarea>
+    <div class="row tools">
+      <button class="link" data-do="Shorten it by about a third">Shorten</button>
+      <button class="link" data-do="Make it more personal, using only facts already given">More personal</button>
+      <button class="link" data-do="Rewrite only the opening lines with a different real moment or detail. Keep the rest">Try another opening</button>
+    </div>
+    <div id="photos"><h2>Photo order</h2><div id="order"></div><p class="hint" id="reason" style="margin-top:10px"></p></div>
+    <h2 style="margin-top:26px">Similar posts</h2>
+    <button class="soft" id="find">Find similar posts</button>
+    <div id="similar" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<section aria-label="Feed preview">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Feed preview</h2>
+    <div class="row"><button class="chip" id="desk" aria-pressed="true">Desktop</button><button class="chip" id="mob" aria-pressed="false">Mobile</button></div></div>
+  <div class="card" id="card">
+    <div class="who"><div class="av" id="av"></div><div><strong id="pn"></strong><small id="ph"></small></div></div>
+    <div id="pv" class="fold"></div><button id="more">...see more</button>
+    <div id="grid"></div>
+    <div class="acts" aria-hidden="true"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
+  </div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), KEY='fieldnotes';
+const blank=()=>({photos:[],notes:'',link:'',about:'',name:'',headline:'',tone:'Storytelling',length:'Medium',questions:[],drafts:[],tab:0,reason:'',similar:[]});
+let S=blank(); try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+let busy=false;
+const CTX='Write a short profile of me for a tool that drafts my LinkedIn posts. Use only what you know from our conversations, and write "unknown" instead of guessing. Include: who I am and what I work on, what I care about, how I write (sentence length, words I use, words I never use), and two or three real moments I have told you about. Leave out anything private, like health, money or family details. Under 250 words.';
+
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));$('saved').textContent='Saved'}catch{$('saved').textContent='Too large to save in this browser'}}
+function say(m,err){$('status').textContent=m;$('status').classList.toggle('err',!!err)}
+
+function chips(id,opts){$(id).replaceChildren(...opts.map(o=>{const b=el('button',{className:'chip',textContent:o,onclick(){S[id]=o;render()}});b.setAttribute('aria-pressed',S[id]===o);return b}))}
+function move(from,to){if(to<0||to>=S.photos.length)return;S.photos.splice(to,0,...S.photos.splice(from,1));render()}
+
+function preview(){
+  const t=S.drafts[S.tab]?.text||S.notes||'Your post shows up here.';
+  $('pv').textContent=t;$('pn').textContent=S.name||'Your name';$('ph').textContent=S.headline||'Your headline';
+  $('av').textContent=(S.name||'Y')[0].toUpperCase();
+  $('more').hidden=$('pv').classList.contains('fold')&&$('pv').scrollHeight<=$('pv').clientHeight+2;
+}
+function render(){
+  for(const k of ['notes','link','about','name','headline'])$(k).value=S[k];
+  chips('tone',['Storytelling','Technical','Inspirational','Lesson learned']);chips('length',['Short','Medium','Long']);
+  $('thumbs').replaceChildren(...S.photos.map((p,i)=>{const b=el('button',{textContent:'×',onclick(){S.photos.splice(i,1);render()}});b.setAttribute('aria-label','Remove photo '+(i+1));return el('div',{className:'thumb'},el('img',{src:p.src,alt:p.label||'Photo '+(i+1)}),b)}));
+  $('qs').hidden=!S.questions.length;
+  $('qlist').replaceChildren(...S.questions.map((q,i)=>{const a=el('textarea',{id:'a'+i,rows:2,value:q.a||'',oninput(){q.a=this.value;save()}});return el('div',{className:'q'},el('label',{htmlFor:'a'+i,textContent:q.q}),el('p',{textContent:q.why}),a)}));
+  $('post').hidden=!S.drafts.length;$('export').disabled=!S.drafts.length;
+  $('tabs').replaceChildren(...S.drafts.map((d,i)=>{const b=el('button',{textContent:d.angle,onclick(){S.tab=i;render()}});b.setAttribute('role','tab');b.setAttribute('aria-selected',i===S.tab);return b}));
+  $('text').value=S.drafts[S.tab]?.text||'';
+  $('photos').hidden=!S.photos.length;$('reason').textContent=S.reason;
+  $('order').replaceChildren(...S.photos.map((p,i)=>{
+    const l=el('button',{textContent:'‹',disabled:!i,onclick:()=>move(i,i-1)}),r=el('button',{textContent:'›',disabled:i===S.photos.length-1,onclick:()=>move(i,i+1)});
+    l.setAttribute('aria-label','Move earlier');r.setAttribute('aria-label','Move later');
+    return el('div',{className:'ph',draggable:true,ondragstart(e){e.dataTransfer.setData('text/plain',i)},ondragover(e){e.preventDefault()},ondrop(e){e.preventDefault();move(+e.dataTransfer.getData('text/plain'),i)}},el('img',{src:p.src,alt:p.label||'',draggable:false}),el('div',{},l,el('span',{textContent:(i+1)+'. '+(p.label||'Photo')}),r))}));
+  $('grid').style.setProperty('--n',Math.max(1,S.photos.length-1));
+  $('grid').replaceChildren(...S.photos.map(p=>el('img',{src:p.src,alt:p.label||''})));
+  $('similar').replaceChildren(...S.similar.filter(p=>/^https:\/\//.test(p.url)).map(p=>el('a',{href:p.url,target:'_blank',rel:'noopener noreferrer'},el('strong',{textContent:p.title}),el('span',{textContent:p.why}))));
+  preview();save();
+}
+async function call(step,body,msg){
+  if(busy)return; busy=true;
+  const btns=document.querySelectorAll('#ask,#write,#find,[data-do],#reset,#files,.thumb button,.ph button');btns.forEach(b=>b.disabled=true);
+  const t0=Date.now(),tick=()=>say(`${msg} ${Math.round((Date.now()-t0)/1000)}s`);tick();const iv=setInterval(tick,1000);
+  try{
+    const r=await fetch('/api/'+step,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json(); if(!r.ok)throw Error(d.error); clearInterval(iv);say('');return d;
+  }catch(e){clearInterval(iv);say(e.message+' Nothing was lost, try again.',true)}
+  finally{busy=false;btns.forEach(b=>b.disabled=false)}
+}
+const material=()=>({photos:S.photos.map(p=>p.src),notes:S.notes,link:S.link,about:S.about,tone:S.tone,length:S.length});
+
+for(const k of ['notes','link','about','name','headline'])$(k).oninput=e=>{S[k]=e.target.value;preview();save()};
+$('text').oninput=e=>{S.drafts[S.tab].text=e.target.value;preview();save()};
+$('files').onchange=async e=>{
+  for(const f of [...e.target.files].slice(0,6-S.photos.length)){
+    try{const b=await createImageBitmap(f),s=Math.min(1,1000/Math.max(b.width,b.height)),c=el('canvas',{width:b.width*s,height:b.height*s});
+      c.getContext('2d').drawImage(b,0,0,c.width,c.height);S.photos.push({src:c.toDataURL('image/jpeg',.8),label:''})}
+    catch{say(`Could not open ${f.name}. Use JPG or PNG.`,true)}
+  } e.target.value='';render()};
+$('ask').onclick=async()=>{
+  if(!S.photos.length&&!S.notes.trim())return say('Add a photo or a note first.',true);
+  const d=await call('questions',material(),'Looking at your material...');if(d){S.questions=d.questions;render();$('a0')?.focus()}};
+$('write').onclick=async()=>{
+  const d=await call('drafts',{...material(),answers:S.questions.map(({q,a})=>({q,a:a||''}))},'Writing three versions...');if(!d)return;
+  S.drafts=d.drafts;S.tab=0;S.reason=d.reason;S.similar=[];
+  S.photos.forEach((p,i)=>p.label=d.labels[i]||'');
+  const o=[...new Set(d.order)].filter(i=>S.photos[i]);S.photos=[...o,...S.photos.keys()].filter((v,i,a)=>a.indexOf(v)===i).map(i=>S.photos[i]);
+  render();$('post').scrollIntoView({behavior:'smooth'})};
+document.querySelectorAll('[data-do]').forEach(b=>b.onclick=async()=>{const draft=S.drafts[S.tab];
+  const d=await call('refine',{text:draft.text,action:b.dataset.do,about:S.about,notes:S.notes,answers:S.questions.map(({q,a})=>({q,a:a||''}))},'Rewriting...');if(d){draft.text=d.text;render()}});
+$('find').onclick=async()=>{const d=await call('similar',{text:S.drafts[S.tab].text},'Searching the web...');if(d){S.similar=d.posts;render();if(!d.posts.length)say('No close matches found.')}};
+$('more').onclick=()=>{const f=$('pv').classList.toggle('fold');$('more').textContent=f?'...see more':'see less';preview()};
+for(const [id,m] of [['desk',false],['mob',true]])$(id).onclick=()=>{$('card').classList.toggle('mobile',m);$('desk').setAttribute('aria-pressed',!m);$('mob').setAttribute('aria-pressed',m);preview()};
+async function copy(t,b){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Copy failed'}setTimeout(()=>b.textContent=o,1800)}
+$('export').onclick=e=>copy(S.drafts[S.tab].text,e.target);
+$('ctx').onclick=e=>copy(CTX,e.target);
+$('reset').onclick=()=>{if(confirm('Clear the photos, notes and drafts? Your profile stays.')){const {about,name,headline}=S;S={...blank(),about,name,headline};say('');render()}};
+render();
+</script>
+</body>
+</html>
